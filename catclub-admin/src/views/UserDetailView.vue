@@ -1,8 +1,7 @@
-<script setup lang="ts">
+<script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usersApi } from '@/api'
-import type { User } from '@/api/types'
 import Button from '@/components/ui/Button.vue'
 import Badge from '@/components/ui/Badge.vue'
 import Spinner from '@/components/ui/Spinner.vue'
@@ -13,14 +12,14 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
-const user = ref<User | null>(null)
+const user = ref(null)
 const loading = ref(true)
 const banModalOpen = ref(false)
-const banForm = ref({ reason: '', durationHours: 24 as number | null })
+const banForm = ref({ reason: '', durationHours: 24 })
 
 onMounted(async () => {
   try {
-    user.value = await usersApi.get(route.params.id as string)
+    user.value = await usersApi.get(route.params.id)
   } finally {
     loading.value = false
   }
@@ -31,15 +30,18 @@ async function confirmBan() {
   await usersApi.ban({
     userId: user.value.id,
     reason: banForm.value.reason || 'нарушение правил',
-    durationHours: banForm.value.durationHours,
+    durationHours: banForm.value.durationHours || null,
   })
-  user.value.status = 'banned'
-  user.value.ban = {
-    reason: banForm.value.reason,
-    expiresAt: banForm.value.durationHours
+  user.value = {
+    ...user.value,
+    status: 'banned',
+    ban: {
+      reason: banForm.value.reason,
+      expiresAt: banForm.value.durationHours
         ? new Date(Date.now() + banForm.value.durationHours * 3600_000).toISOString()
         : null,
-    createdAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    },
   }
   banModalOpen.value = false
   toast.success('Пользователь забанен')
@@ -48,8 +50,7 @@ async function confirmBan() {
 async function unban() {
   if (!user.value) return
   await usersApi.unban(user.value.id)
-  user.value.status = 'active'
-  user.value.ban = null
+  user.value = { ...user.value, status: 'active', ban: null }
   toast.success('Пользователь разбанен')
 }
 </script>
@@ -59,7 +60,7 @@ async function unban() {
   <div v-else-if="!user" class="center">Пользователь не найден</div>
   <div v-else class="user">
     <header class="user__header">
-      <button class="back" @click="router.back()">← Назад</button>
+      <button class="back" @click="router.push('/users')">← Назад</button>
       <h1>{{ user.nickname }}</h1>
       <Badge :tone="user.status === 'active' ? 'success' : user.status === 'banned' ? 'danger' : 'warning'">
         {{ user.status }}
@@ -82,13 +83,11 @@ async function unban() {
     <hr />
 
     <div class="user__actions">
-      <Button v-if="user.status !== 'banned'" variant="danger" @click="banModalOpen = true">
-        Забанить
-      </Button>
+      <Button v-if="user.status !== 'banned'" variant="danger" @click="banModalOpen = true">Забанить</Button>
       <Button v-else variant="primary" @click="unban">Разбанить</Button>
     </div>
 
-    <Modal v-model:open="banModalOpen" title="Забанить пользователя" @close="banModalOpen = false">
+    <Modal v-model:open="banModalOpen" title="Забанить пользователя">
       <div class="form">
         <label>Причина<textarea v-model="banForm.reason" rows="3"></textarea></label>
         <label>Срок (часов, 0 = навсегда)<input v-model.number="banForm.durationHours" type="number" min="0" /></label>

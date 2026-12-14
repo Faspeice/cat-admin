@@ -1,14 +1,16 @@
-import { apiPost, apiGet } from './http'
-import type { AuthTokens, Me } from './types'
+import { apiGet, apiPost } from './http'
 
 export const authApi = {
-    login(payload: { login: string; password: string }) {
-        return apiPost<AuthTokens>('/auth/login', payload)
-    },
-    me() {
-        return apiGet<Me>('/auth/me')
-    },
-    logout() {
-        return apiPost<void>('/auth/logout')
-    },
+  login(payload) {
+    return apiPost('/auth/login', payload)
+  },
+  me() {
+    return apiGet('/auth/me')
+  },
+  logout() {
+    return apiPost('/auth/logout')
+  },
+  refresh(refreshToken) {
+    return apiPost('/auth/refresh', { refreshToken })
+  },
 }

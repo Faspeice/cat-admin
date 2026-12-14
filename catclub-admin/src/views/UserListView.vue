@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 import { onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUsersStore } from '@/stores/users'
@@ -13,9 +13,9 @@ const store = useUsersStore()
 const toast = useToast()
 
 onMounted(() => store.load())
-watch(() => store.filters, () => store.load(), { deep: true })
+watch(() => ({ ...store.filters }), () => store.load())
 
-function statusTone(s: string) {
+function statusTone(s) {
   if (s === 'active') return 'success'
   if (s === 'banned') return 'danger'
   if (s === 'restricted') return 'warning'
@@ -25,8 +25,6 @@ function statusTone(s: string) {
 
 <template>
   <div>
-    <h1>Пользователи</h1>
-
     <div class="toolbar">
       <select v-model="store.filters.status">
         <option value="all">Все статусы</option>
@@ -42,41 +40,41 @@ function statusTone(s: string) {
 
     <table v-else class="table">
       <thead>
-      <tr>
-        <th>Ник</th>
-        <th>Email</th>
-        <th>Статус</th>
-        <th>Постов</th>
-        <th>Жалоб</th>
-        <th></th>
-      </tr>
+        <tr>
+          <th>Ник</th>
+          <th>Email</th>
+          <th>Статус</th>
+          <th>Постов</th>
+          <th>Жалоб</th>
+          <th></th>
+        </tr>
       </thead>
       <tbody>
-      <tr v-for="u in store.items" :key="u.id">
-        <td><a href="#" @click.prevent="router.push(`/users/${u.id}`)">{{ u.nickname }}</a></td>
-        <td>{{ u.email }}</td>
-        <td><Badge :tone="statusTone(u.status)">{{ u.status }}</Badge></td>
-        <td>{{ u.postsCount }}</td>
-        <td>{{ u.reportsCount }}</td>
-        <td class="table__actions">
-          <Button
+        <tr v-for="u in store.items" :key="u.id">
+          <td><a href="#" @click.prevent="router.push(`/users/${u.id}`)">{{ u.nickname }}</a></td>
+          <td>{{ u.email }}</td>
+          <td><Badge :tone="statusTone(u.status)">{{ u.status }}</Badge></td>
+          <td>{{ u.postsCount }}</td>
+          <td>{{ u.reportsCount }}</td>
+          <td class="table__actions">
+            <Button
               v-if="u.status !== 'banned'"
               size="sm"
               variant="danger"
               @click="store.ban({ userId: u.id, reason: 'нарушение', durationHours: 24 }).then(() => toast.success('Забанен'))"
-          >
-            Бан 24ч
-          </Button>
-          <Button
+            >
+              Бан 24ч
+            </Button>
+            <Button
               v-else
               size="sm"
               variant="primary"
               @click="store.unban(u.id).then(() => toast.success('Разбанен'))"
-          >
-            Разбанить
-          </Button>
-        </td>
-      </tr>
+            >
+              Разбанить
+            </Button>
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>
@@ -84,6 +82,7 @@ function statusTone(s: string) {
 
 <style scoped>
 .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+.toolbar select { width: auto; }
 .toolbar__search { flex: 1; max-width: 320px; }
 .toolbar__loading { margin-left: 8px; }
 .table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
