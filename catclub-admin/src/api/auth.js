@@ -7,8 +7,8 @@ export const authApi = {
   me() {
     return apiGet('/auth/me')
   },
-  logout() {
-    return apiPost('/auth/logout')
+  logout(refreshToken) {
+    return apiPost('/auth/logout', { refreshToken })
   },
   refresh(refreshToken) {
     return apiPost('/auth/refresh', { refreshToken })

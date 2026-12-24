@@ -1,4 +1,4 @@
-import { apiGet, apiPatch, apiPost } from './http'
+import { apiDelete, apiGet, apiPatch, apiPost } from './http'
 
 export const postsApi = {
   list(params = {}) {
@@ -6,6 +6,9 @@ export const postsApi = {
   },
   get(id) {
     return apiGet(`/posts/${id}`)
+  },
+  create(payload) {
+    return apiPost('/posts', payload)
   },
   update(id, patch) {
     return apiPatch(`/posts/${id}`, patch)
@@ -15,5 +18,8 @@ export const postsApi = {
   },
   restore(id) {
     return apiPost(`/posts/${id}/restore`)
+  },
+  delete(id) {
+    return apiDelete(`/posts/${id}`)
   },
 }

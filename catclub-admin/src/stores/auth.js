@@ -7,10 +7,16 @@ export const useAuthStore = defineStore('auth', () => {
   const me = ref(null)
   const loading = ref(false)
   const error = ref(null)
+  let restorePromise = null
 
   const isAuthenticated = computed(() => !!me.value)
   const role = computed(() => me.value?.role ?? null)
-  const can = (need) => (role.value === 'admin' ? true : role.value === need)
+  const roleLabel = computed(() => {
+    if (role.value === 'admin') return 'Администратор'
+    if (role.value === 'moderator') return 'Модератор'
+    return ''
+  })
+  const canAccess = (roles) => !roles || roles.includes(role.value)
 
   setUnauthorizedHandler(() => {
     me.value = null
@@ -24,7 +30,7 @@ export const useAuthStore = defineStore('auth', () => {
       const tokens = await authApi.login({ login: loginVal, password })
       setAccessToken(tokens.accessToken)
       localStorage.setItem('refresh_token', tokens.refreshToken)
-      me.value = await authApi.me()
+      me.value = tokens.user ?? (await authApi.me())
     } catch (e) {
       error.value = e.response?.data?.message || e.message || 'Ошибка входа'
       throw e
@@ -36,25 +42,30 @@ export const useAuthStore = defineStore('auth', () => {
   async function restore() {
     const refresh = localStorage.getItem('refresh_token')
     if (!refresh) return
-    try {
-      me.value = await authApi.me()
-    } catch {
+    if (restorePromise) return restorePromise
+
+    restorePromise = (async () => {
       try {
         const tokens = await authApi.refresh(refresh)
         setAccessToken(tokens.accessToken)
         if (tokens.refreshToken) localStorage.setItem('refresh_token', tokens.refreshToken)
-        me.value = await authApi.me()
+        me.value = tokens.user ?? (await authApi.me())
       } catch {
         reset()
+      } finally {
+        restorePromise = null
       }
-    }
+    })()
+
+    return restorePromise
   }
 
   async function logout() {
+    const refresh = localStorage.getItem('refresh_token')
     try {
-      await authApi.logout()
+      await authApi.logout(refresh)
     } catch {
-      /* ignore */
+      /* сессию всё равно очищаем на клиенте */
     }
     reset()
   }
@@ -66,5 +77,17 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refresh_token')
   }
 
-  return { me, loading, error, isAuthenticated, role, can, login, restore, logout, reset }
+  return {
+    me,
+    loading,
+    error,
+    isAuthenticated,
+    role,
+    roleLabel,
+    canAccess,
+    login,
+    restore,
+    logout,
+    reset,
+  }
 })

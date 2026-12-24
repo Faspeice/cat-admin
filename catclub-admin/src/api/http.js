@@ -3,7 +3,7 @@ import axios from 'axios'
 export const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
   timeout: 15000,
-  withCredentials: true,
+  withCredentials: false,
 })
 
 let accessToken = null
@@ -72,9 +72,12 @@ http.interceptors.response.use(
         const { data } = await axios.post(
           import.meta.env.VITE_REFRESH_URL ?? `${import.meta.env.VITE_API_URL}/auth/refresh`,
           { refreshToken: refresh },
-          { withCredentials: true },
+          { withCredentials: false },
         )
         setAccessToken(data.accessToken)
+        if (data.refreshToken) {
+          localStorage.setItem('refresh_token', data.refreshToken)
+        }
         original.headers.Authorization = `Bearer ${data.accessToken}`
         onRefreshed(data.accessToken)
         return http(original)
