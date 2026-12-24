@@ -63,6 +63,23 @@ npm run build
 Подробная инструкция по развёртыванию — в
 `../сat-club-frontend/docs/DEPLOY.md`.
 
+## Railway
+
+В репозитории есть `Dockerfile` (Node-сборка + nginx) и `railway.toml`.
+Nginx слушает порт из `$PORT` (переменная Railway), поэтому отдельно порт
+настраивать не нужно. Если Railway смотрит на корень репозитория `cat-admin`,
+используется корневой Dockerfile; иначе задайте Root Directory = `catclub-admin`.
+
+В Variables сервиса задайте **до сборки**:
+
+```env
+VITE_API_URL=https://<домен-public>.up.railway.app/api/admin
+VITE_PUBLIC_URL=https://<домен-public>.up.railway.app/
+```
+
+После изменения этих переменных нужен Redeploy. Домен public должен быть уже
+сгенерирован, а его origin — добавлен в `CATCLUB_ADMIN_CORS` на public-сервисе.
+
 ## Структура
 
 ```

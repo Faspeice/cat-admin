@@ -1,0 +1,6 @@
+.git
+.idea
+catclub-admin/node_modules
+catclub-admin/dist
+catclub-admin/.env
+*.log
